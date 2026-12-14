@@ -1,0 +1,45 @@
+name: iOS Native Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Install CMake and Ninja
+      run: |
+        brew install cmake
+        brew install ninja
+
+    - name: Configure Xcode Project via CMake
+      run: |
+        mkdir build
+        cd build
+        cmake .. -G "Xcode" \
+          -DCMAKE_SYSTEM_NAME=iOS \
+          -DCMAKE_OSX_ARCHITECTURES=arm64 \
+          -DCMAKE_BUILD_TYPE=Release
+
+    - name: Compile Source Engine
+      run: |
+        cd build
+        xcodebuild -project source-engine.xcodeproj -scheme ALL_BUILD -configuration Release -sdk iphoneos
+
+    - name: Package Output to IPA
+      run: |
+        mkdir -p Payload
+        cp -r build/Release-iphoneos/*.app Payload/ 2>/dev/null || cp -r build/*.app Payload/
+        zip -r Left4Dead_iOS.ipa Payload
+
+    - name: Upload Built IPA Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: Left4Dead-iOS-Build
+        path: Left4Dead_iOS.ipa
