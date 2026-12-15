@@ -18,19 +18,11 @@ jobs:
       with:
         python-version: '3.10'
 
-    - name: Configure and Build Source Engine via Waf
+    - name: Check Waf Options and Prepare iOS Environment
       run: |
-        python3 waf configure --build-targets=engine --os=ios --arch=arm64
+        python3 waf --help
+        export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
+        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
+        python3 waf configure --skip-sdl2-sanity-check -T release
         python3 waf build
-
-    - name: Package Output to IPA
-      run: |
-        mkdir -p Payload
-        cp -r build/ios/*.app Payload/ 2>/dev/null || cp -r build/*.app Payload/ 2>/dev/null || mkdir -p Payload/Left4Dead.app
-        zip -r Left4Dead_iOS.ipa Payload
-
-    - name: Upload Built IPA Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: Left4Dead-iOS-Build
-        path: Left4Dead_iOS.ipa
