@@ -13,16 +13,26 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Set up Python
+    - name: Set up Python and CMake
       uses: actions/setup-python@v5
       with:
         python-version: '3.10'
+    - run: brew install cmake
 
-    - name: Check Waf Options and Prepare iOS Environment
+    - name: Build SDL2 for iOS (ARM64)
       run: |
-        python3 waf --help
+        git clone https://github.com -b SDL2 --depth 1
+        mkdir -p SDL/build-ios && cd SDL/build-ios
+        cmake .. -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_INSTALL_PREFIX=$PWD/install -DSDL_SHARED=OFF -DSDL_STATIC=ON
+        cmake --build . --config Release --target install
+
+    - name: Configure and Build Source Engine
+      run: |
+        export SDL2_DIR="$PWD/SDL/build-ios/install"
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
-        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0"
-        python3 waf configure --skip-sdl2-sanity-check -T release
+        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2"
+        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2"
+        export LDFLAGS="-L$SDL2_DIR/lib"
+        
+        python3 waf configure --sdl2=$SDL2_DIR --skip-sdl2-sanity-check -T release
         python3 waf build
