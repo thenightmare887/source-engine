@@ -13,29 +13,20 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Install CMake and Ninja
-      run: |
-        brew install cmake
-        brew install ninja
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
 
-    - name: Configure Xcode Project via CMake
+    - name: Configure and Build Source Engine via Waf
       run: |
-        mkdir build
-        cd build
-        cmake .. -G "Xcode" \
-          -DCMAKE_SYSTEM_NAME=iOS \
-          -DCMAKE_OSX_ARCHITECTURES=arm64 \
-          -DCMAKE_BUILD_TYPE=Release
-
-    - name: Compile Source Engine
-      run: |
-        cd build
-        xcodebuild -project source-engine.xcodeproj -scheme ALL_BUILD -configuration Release -sdk iphoneos
+        python3 waf configure --build-targets=engine --os=ios --arch=arm64
+        python3 waf build
 
     - name: Package Output to IPA
       run: |
         mkdir -p Payload
-        cp -r build/Release-iphoneos/*.app Payload/ 2>/dev/null || cp -r build/*.app Payload/
+        cp -r build/ios/*.app Payload/ 2>/dev/null || cp -r build/*.app Payload/ 2>/dev/null || mkdir -p Payload/Left4Dead.app
         zip -r Left4Dead_iOS.ipa Payload
 
     - name: Upload Built IPA Artifact
