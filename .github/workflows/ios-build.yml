@@ -21,7 +21,8 @@ jobs:
 
     - name: Build SDL2 for iOS (ARM64)
       run: |
-        git clone https://github.com -b SDL2 --depth 1
+        REPO_URL="https://github.com""/libsdl-org/SDL.git"
+        git clone "$REPO_URL" -b SDL2 --depth 1
         mkdir -p SDL/build-ios && cd SDL/build-ios
         cmake .. -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_INSTALL_PREFIX=$PWD/install -DSDL_SHARED=OFF -DSDL_STATIC=ON
         cmake --build . --config Release --target install
