@@ -40,23 +40,16 @@ jobs:
         export FT_DIR="$PWD/freetype/build-ios/install"
         export PKG_CONFIG_LIBDIR="$SDL2_DIR/lib/pkgconfig:$FT_DIR/lib/pkgconfig"
         
-        cat << 'EOF' > "$FT_DIR/lib/pkgconfig/fontconfig.pc"
-        prefix=/usr
-        exec_prefix=${prefix}
-        libdir=${exec_prefix}/lib
-        includedir=${prefix}/include
-
-        Name: Fontconfig
-        Description: Font configuration and customization library
-        Version: 2.14.0
-        Libs:
-        Cflags:
-        EOF
+        sed -i '' "s/conf.check_pkg('fontconfig', 'FC', FC_CHECK)/pass/g" wscript
+        sed -i '' "s/conf.check_cfg(package='libjpeg'.*/pass/g" wscript
+        sed -i '' "s/conf.check_cfg(package='libpng'.*/pass/g" wscript
+        sed -i '' "s/conf.check_cfg(package='libcurl'.*/pass/g" wscript
+        sed -i '' "s/conf.check_cfg(package='zlib'.*/conf.env.LIB_Z = ['z']/g" wscript
         
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
         export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
         export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
-        export LDFLAGS="-L$SDL2_DIR/lib -L$FT_DIR/lib"
+        export LDFLAGS="-L$SDL2_DIR/lib -L$FT_DIR/lib -lz"
         
-        python3 waf configure --skip-sdl2-sanity-check -T release || (cat build/config.log && exit 1)
+        python3 waf configure --skip-sdl2-sanity-check --togles -T release || (cat build/config.log && exit 1)
         python3 waf build
