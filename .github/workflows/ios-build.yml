@@ -19,22 +19,31 @@ jobs:
         python-version: '3.10'
     - run: brew install cmake pkg-config
 
-    - name: Build SDL2 for iOS (ARM64)
+    - name: Build SDL2 and FreeType2 for iOS (ARM64)
       run: |
-        REPO_URL="https://github.com""/libsdl-org/SDL.git"
-        git clone "$REPO_URL" -b SDL2 --depth 1
+        SDL_URL="https://github.com""/libsdl-org/SDL.git"
+        git clone "$SDL_URL" -b SDL2 --depth 1
         mkdir -p SDL/build-ios && cd SDL/build-ios
         cmake .. -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_INSTALL_PREFIX=$PWD/install -DSDL_SHARED=OFF -DSDL_STATIC=ON
+        cmake --build . --config Release --target install
+        cd ../..
+
+        FT_URL="https://github.com""/freetype/freetype.git"
+        git clone "$FT_URL" --depth 1
+        mkdir -p freetype/build-ios && cd freetype/build-ios
+        cmake .. -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_INSTALL_PREFIX=$PWD/install -DBUILD_SHARED_LIBS=OFF -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_BROTLI=ON
         cmake --build . --config Release --target install
 
     - name: Configure and Build Source Engine
       run: |
         export SDL2_DIR="$PWD/SDL/build-ios/install"
-        export PKG_CONFIG_PATH="$SDL2_DIR/lib/pkgconfig"
+        export FT_DIR="$PWD/freetype/build-ios/install"
+        export PKG_CONFIG_LIBDIR="$SDL2_DIR/lib/pkgconfig:$FT_DIR/lib/pkgconfig"
+        
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2"
-        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2"
-        export LDFLAGS="-L$SDL2_DIR/lib"
+        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
+        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
+        export LDFLAGS="-L$SDL2_DIR/lib -L$FT_DIR/lib"
         
         python3 waf configure --skip-sdl2-sanity-check -T release || (cat build/config.log && exit 1)
         python3 waf build
