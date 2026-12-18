@@ -1,0 +1,31 @@
+name: Diagnose Repo
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: OSX tanimlari
+      run: |
+        echo "=== OSX tanimi (build sistemi) ==="
+        grep -rn "OSX" wscript scripts/waifulib 2>/dev/null | head -40
+        echo "=== OSX tanimi (tier0) ==="
+        grep -n "OSX" public/tier0/platform.h 2>/dev/null | head -20
+        echo "=== togles hangi makroyla aciliyor ==="
+        grep -rn "DX_TO_GL_ABSTRACTION\|TOGLES\|togles" wscript scripts/waifulib 2>/dev/null | head -30
+
+    - name: Repo yapisi
+      run: |
+        echo "=== ust klasorler ==="
+        ls
+        echo "=== game klasoru ==="
+        ls game 2>/dev/null
+        echo "=== terror / left4dead arama ==="
+        find . -maxdepth 4 \( -iname "terror*" -o -iname "left4dead*" \) -not -path "./.git/*" | head -20
