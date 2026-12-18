@@ -47,8 +47,12 @@ jobs:
         sed -i '' "s/conf.check_cfg(package='zlib'.*/conf.env.LIB_Z = ['z']/g" wscript
         sed -i '' 's/"OpenGL"/"OpenGLES"/g' wscript
         sed -i '' 's/"AppKit"/"UIKit"/g' wscript
+        sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
         
         sed -i '' 's|#include <OpenGL/CGLCurrent.h>|#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' public/togles/linuxwin/glbase.h
+        sed -i '' 's|#include <ApplicationServices/ApplicationServices.h>||g' public/togles/linuxwin/glbase.h
+        sed -i '' 's|#include "GL/glext.h"||g' public/togles/linuxwin/glbase.h
+        sed -i '' 's|#include <GL/glext.h>||g' public/togles/linuxwin/glbase.h
         
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
         export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
