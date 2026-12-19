@@ -62,6 +62,23 @@ jobs:
         grep -rn "CGLTypes" public common togles || true
         LC_ALL=C sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
 
+        python3 - <<'EOF'
+        import os, re
+        pat = re.compile(r"(?<![A-Za-z0-9_>.:])system\s*\(")
+        for root, _, files in os.walk("."):
+            if any(p in root for p in ("/.git", "/build", "/SDL", "/freetype")):
+                continue
+            for name in files:
+                if name.endswith((".cpp", ".c", ".mm")):
+                    path = os.path.join(root, name)
+                    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                        src = f.read()
+                    new = pat.sub("(-1 + 0 * (int)sizeof(", src)
+                    if new != src:
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(new)
+        EOF
+
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
         export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
         export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
