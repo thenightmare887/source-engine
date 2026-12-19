@@ -55,7 +55,7 @@ jobs:
           -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES2/glext.h>|g' \
-          -e 's|#include <OpenGL/glu.h>||g' \
+          -e 's|#include <OpenGL/[^>]*>||g' \
           -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
           {} +
         sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
