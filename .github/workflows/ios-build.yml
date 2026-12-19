@@ -6,7 +6,7 @@ on:
 jobs:
   build-ios:
     runs-on: macos-latest
-    
+
     steps:
     - name: Checkout Source Code
       uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
         export SDL2_DIR="$PWD/SDL/build-ios/install"
         export FT_DIR="$PWD/freetype/build-ios/install"
         export PKG_CONFIG_LIBDIR="$SDL2_DIR/lib/pkgconfig:$FT_DIR/lib/pkgconfig"
-        
+
         LC_ALL=C sed -i '' "s/conf.check_pkg('fontconfig', 'FC', FC_CHECK)/pass/g" wscript
         LC_ALL=C sed -i '' "s/conf.check_cfg(package='libjpeg'.*/pass/g" wscript
         LC_ALL=C sed -i '' "s/conf.check_cfg(package='libpng'.*/pass/g" wscript
@@ -49,22 +49,28 @@ jobs:
         LC_ALL=C sed -i '' 's/"AppKit"/"UIKit"/g' wscript
         LC_ALL=C sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
         LC_ALL=C sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
-        
-        LC_ALL=C find public/togles togles -type f \( -name "*.h" -o -name "*.cpp" \) -exec env LC_ALL=C sed -i '' \
+
+        LC_ALL=C find public/togles togles vgui2 -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) -exec env LC_ALL=C sed -i '' \
           -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/[^>]*>||g' \
           -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
+          -e 's|#include <Carbon/Carbon.h>||g' \
           {} +
         grep -rn "CGLTypes" public common togles || true
         LC_ALL=C sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
-        
+
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
         export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
         export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
         export LDFLAGS="-L$SDL2_DIR/lib -L$FT_DIR/lib -lz"
-        
+
         python3 waf configure --skip-sdl2-sanity-check --togles -T release || (cat build/config.log && exit 1)
-        python3 waf build
+        set -o pipefail
+        python3 waf build 2>&1 | tee build.log || {
+          echo "=== GERCEK DERLEME HATALARI ==="
+          grep -n -E "fatal error:|error:" build.log | head -n 40
+          exit 1
+        }
