@@ -50,10 +50,15 @@ jobs:
         sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
         sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
         
-        sed -i '' 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' public/togles/linuxwin/glbase.h
-        sed -i '' 's|#include <ApplicationServices/ApplicationServices.h>||g' public/togles/linuxwin/glbase.h
-        sed -i '' 's|.*glext\.h.*||g' public/togles/linuxwin/glbase.h
-        sed -i '' 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' public/togles/linuxwin/glmdisplay.h
+        find public/togles togles -type f \( -name "*.h" -o -name "*.cpp" \) -exec sed -i '' \
+          -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
+          -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
+          -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
+          -e 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES2/glext.h>|g' \
+          -e 's|#include <OpenGL/glu.h>||g' \
+          -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
+          {} +
+        sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
         
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
         export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
