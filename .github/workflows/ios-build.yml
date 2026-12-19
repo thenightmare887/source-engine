@@ -64,7 +64,7 @@ jobs:
 
         python3 - <<'EOF'
         import os, re
-        pat = re.compile(r"(?<![A-Za-z0-9_>.:])system\s*\((?=\s*[^)\s])")
+        pat = re.compile(r"(?<![A-Za-z0-9_>.])(?:::)?system\s*\((?=\s*[^)\s])")
         for root, _, files in os.walk("."):
             if any(p in root for p in ("/.git", "/build", "/SDL", "/freetype")):
                 continue
