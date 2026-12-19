@@ -40,25 +40,26 @@ jobs:
         export FT_DIR="$PWD/freetype/build-ios/install"
         export PKG_CONFIG_LIBDIR="$SDL2_DIR/lib/pkgconfig:$FT_DIR/lib/pkgconfig"
         
-        sed -i '' "s/conf.check_pkg('fontconfig', 'FC', FC_CHECK)/pass/g" wscript
-        sed -i '' "s/conf.check_cfg(package='libjpeg'.*/pass/g" wscript
-        sed -i '' "s/conf.check_cfg(package='libpng'.*/pass/g" wscript
-        sed -i '' "s/conf.check_cfg(package='libcurl'.*/pass/g" wscript
-        sed -i '' "s/conf.check_cfg(package='zlib'.*/conf.env.LIB_Z = ['z']/g" wscript
-        sed -i '' 's/"OpenGL"/"OpenGLES"/g' wscript
-        sed -i '' 's/"AppKit"/"UIKit"/g' wscript
-        sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
-        sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
+        LC_ALL=C sed -i '' "s/conf.check_pkg('fontconfig', 'FC', FC_CHECK)/pass/g" wscript
+        LC_ALL=C sed -i '' "s/conf.check_cfg(package='libjpeg'.*/pass/g" wscript
+        LC_ALL=C sed -i '' "s/conf.check_cfg(package='libpng'.*/pass/g" wscript
+        LC_ALL=C sed -i '' "s/conf.check_cfg(package='libcurl'.*/pass/g" wscript
+        LC_ALL=C sed -i '' "s/conf.check_cfg(package='zlib'.*/conf.env.LIB_Z = ['z']/g" wscript
+        LC_ALL=C sed -i '' 's/"OpenGL"/"OpenGLES"/g' wscript
+        LC_ALL=C sed -i '' 's/"AppKit"/"UIKit"/g' wscript
+        LC_ALL=C sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
+        LC_ALL=C sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
         
-        find public/togles togles -type f \( -name "*.h" -o -name "*.cpp" \) -exec sed -i '' \
-          -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
+        LC_ALL=C find public/togles togles -type f \( -name "*.h" -o -name "*.cpp" \) -exec env LC_ALL=C sed -i '' \
+          -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/[^>]*>||g' \
           -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
           {} +
-        sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
+        grep -rn "CGLTypes" public common togles || true
+        LC_ALL=C sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
         
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
         export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
