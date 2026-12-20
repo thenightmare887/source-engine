@@ -71,9 +71,9 @@ jobs:
         export LDFLAGS="-arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -L$SDL2_DIR/lib -L$FT_DIR/lib -lz"
 
         rm -rf build
-        python3 waf configure --skip-sdl2-sanity-check --togles -T release || (cat build/config.log && exit 1)
+        IOS_BUILD=1 python3 waf configure --skip-sdl2-sanity-check --togles -T release || (cat build/config.log && exit 1)
         set -o pipefail
-        python3 waf build 2>&1 | tee build.log || {
+        IOS_BUILD=1 python3 waf build 2>&1 | tee build.log || {
           echo "=== GERCEK DERLEME HATALARI ==="
           grep -n -E "fatal error:|error:" build.log | head -n 40
           exit 1

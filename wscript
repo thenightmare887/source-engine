@@ -250,13 +250,23 @@ def define_platform(conf):
 			'NO_X360_XDK'
 		])
 	elif conf.env.DEST_OS == 'darwin':
-		conf.env.append_unique('DEFINES', [
-			'OSX=1', '_OSX=1',
-			'POSIX=1', '_POSIX=1', 'PLATFORM_POSIX=1',
-			'GNUC',
-			'NO_HOOK_MALLOC',
-			'_DLL_EXT=.dylib'
-		])
+		if os.environ.get('IOS_BUILD') == '1':
+			conf.env.IOS = 1
+			conf.env.append_unique('DEFINES', [
+				'IOS=1',
+				'POSIX=1', '_POSIX=1', 'PLATFORM_POSIX=1',
+				'GNUC',
+				'NO_HOOK_MALLOC',
+				'_DLL_EXT=.dylib'
+			])
+		else:
+			conf.env.append_unique('DEFINES', [
+				'OSX=1', '_OSX=1',
+				'POSIX=1', '_POSIX=1', 'PLATFORM_POSIX=1',
+				'GNUC',
+				'NO_HOOK_MALLOC',
+				'_DLL_EXT=.dylib'
+			])
 
 	elif conf.env.DEST_OS in ['freebsd', 'openbsd', 'netbsd', 'dragonflybsd']: # Tested only in freebsd
 		conf.env.append_unique('DEFINES', [
