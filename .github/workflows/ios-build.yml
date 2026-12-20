@@ -50,7 +50,8 @@ jobs:
         LC_ALL=C sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
         LC_ALL=C sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
 
-        LC_ALL=C find public/togles togles vgui2 -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) -exec env LC_ALL=C sed -i '' \
+        LC_ALL=C find public/togl togl public/togles togles vgui2 -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) 2>/dev/null -exec env LC_ALL=C sed -i '' \
+          -e 's|#include <OpenGL/CGLTypes.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\ntypedef void* CGLRendererInfoObj;\ntypedef void* CGLPBufferObj;\ntypedef int CGLError;|g' \
           -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
@@ -59,7 +60,7 @@ jobs:
           -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
           -e 's|#include <Carbon/Carbon.h>||g' \
           {} +
-        grep -rn "CGLTypes" public common togles || true
+        grep -rn "CGLTypes" public common togl togles 2>/dev/null || true
         LC_ALL=C sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
 
         python3 - <<'EOF'
