@@ -19,7 +19,18 @@
 
 #include "tier1/utllinkedlist.h"
 #include "tier1/convar.h"
-#ifdef TOGLES
+
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
+#if (defined(ANDROID) || defined(TOGLES)) && !(defined(__APPLE__) && TARGET_OS_IPHONE)
+#define SOURCE_USE_EGL 1
+#else
+#define SOURCE_USE_EGL 0
+#endif
+
+#if SOURCE_USE_EGL
 #include <EGL/egl.h>
 #endif
 
@@ -59,7 +70,7 @@ COpenGLEntryPoints *gGL = NULL;
 
 const int kBogusSwapInterval = INT_MAX;
 
-#if defined ANDROID || defined TOGLES
+#if SOURCE_USE_EGL
 static void *l_gl4es = NULL;
 static void *l_egl = NULL;
 static void *l_gles = NULL;
@@ -200,7 +211,7 @@ void *VoidFnPtrLookup_GlMgr(const char *fn, bool &okay, const bool bRequired, vo
 	// The SDL path would work on all these platforms, if we were using SDL there, too...
 
 
-#if defined ANDROID || defined TOGLES
+#if SOURCE_USE_EGL
 	// SDL does the right thing, so we never need to use tier0 in this case.
 	if( _glGetProcAddress )
 	{
@@ -524,7 +535,7 @@ InitReturnVal_t CSDLMgr::Init()
 			SDL_GL_SetAttribute( SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG );
 		}
 
-#if defined( TOGLES )
+#if defined( TOGLES ) && SOURCE_USE_EGL
 		if (SDL_GL_LoadLibrary("libGLESv3.so") == -1)
 #else
 		if (SDL_GL_LoadLibrary(NULL) == -1)
@@ -601,6 +612,7 @@ InitReturnVal_t CSDLMgr::Init()
 	*(attCursor++) = (int) (value);
 
 
+#if SOURCE_USE_EGL
 #ifdef TOGLES
 	l_egl = dlopen("libEGL.so", RTLD_LAZY);
 	l_gles = dlopen("libGLESv3.so", RTLD_LAZY);
@@ -653,6 +665,14 @@ InitReturnVal_t CSDLMgr::Init()
 		_glGetProcAddress = (t_glGetProcAddress)dlsym(l_gl4es, "gl4es_glGetProcAddress");
 	}
 #endif
+#endif
+
+#if defined(TOGLES) && !SOURCE_USE_EGL
+	SET_GL_ATTR(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+	SET_GL_ATTR(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+	SET_GL_ATTR(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#endif
+
 	SET_GL_ATTR(SDL_GL_RED_SIZE, 8);
 	SET_GL_ATTR(SDL_GL_GREEN_SIZE, 8);
 	SET_GL_ATTR(SDL_GL_BLUE_SIZE, 8);
@@ -855,7 +875,7 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, int width, int height 
 
 	SDL_GL_MakeCurrent(m_Window, m_GLContext);
 
-#if defined ANDROID && !defined TOGLES
+#if SOURCE_USE_EGL && defined(ANDROID) && !defined(TOGLES)
 	if( l_gl4es )
 	{
 		_glGetProcAddress = (t_glGetProcAddress)dlsym(l_gl4es, "gl4es_GetProcAddress" );

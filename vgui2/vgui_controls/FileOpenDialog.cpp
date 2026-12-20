@@ -8,6 +8,10 @@
 
 #define PROTECTED_THINGS_DISABLE
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 #if !defined( _X360 ) && defined( WIN32 )
 #include "winlite.h"
 #include <shellapi.h>
@@ -865,7 +869,9 @@ void FileOpenDialog::OnOpenInExplorer()
 #elif defined( OSX )
 	char szCmd[ MAX_PATH * 2];
 	Q_snprintf( szCmd, sizeof(szCmd), "/usr/bin/open \"%s\"", pCurrentDirectory );
+#if !(defined(__APPLE__) && TARGET_OS_IPHONE)
 	::system( szCmd );
+#endif
 #elif defined( LINUX )
 	char szCmd[ MAX_PATH * 2 ];	
 	Q_snprintf( szCmd, sizeof(szCmd), "xdg-open \"%s\" &", pCurrentDirectory );
