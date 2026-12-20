@@ -16,7 +16,7 @@
 #include "windows.h"
 #endif
 
-#ifdef OSX
+#if defined( OSX ) || defined( __APPLE__ )
 #include <malloc/malloc.h>
 #else
 #include <malloc.h>

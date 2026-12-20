@@ -671,7 +671,7 @@ PLATFORM_INTERFACE void Plat_SetWatchdogHandlerFunction( Plat_WatchDogHandlerFun
 // memory logging this functionality is portable code, except for the way in which it hooks
 // malloc/free. glibc contains the ability for the app to install hooks into malloc/free.
 
-#ifdef OSX
+#if defined( OSX ) || defined( __APPLE__ )
 #include <malloc/malloc.h>
 #else
 #include <malloc.h>

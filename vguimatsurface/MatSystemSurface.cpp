@@ -8,7 +8,7 @@
 #if defined( WIN32) && !defined( _X360 )
 #include <windows.h>
 #endif
-#ifdef OSX
+#if defined( OSX ) || defined( __APPLE__ )
 #include <Carbon/Carbon.h>
 #endif
 
@@ -48,7 +48,7 @@ ILauncherMgr *g_pLauncherMgr = NULL;
 #include "mathlib/vmatrix.h"
 #include <tier0/vprof.h>
 #include "materialsystem/itexture.h"
-#ifdef OSX
+#if defined( OSX ) || defined( __APPLE__ )
 #include <malloc/malloc.h>
 #else
 #include <malloc.h>

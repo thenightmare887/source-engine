@@ -463,6 +463,14 @@ inline int64 ThreadInterlockedDecrement64( int64 volatile *p )
 	return __sync_fetch_and_add( p, -1 ) - 1;
 }
 
+#if !defined( USE_INTRINSIC_INTERLOCKED )
+inline int64 ThreadInterlockedExchangeAdd64( int64 volatile *p, int64 value )
+{
+	Assert( (size_t)p % 8 == 0 );
+	return __sync_fetch_and_add( p, value );
+}
+#endif
+
 #endif
 
 #ifdef COMPILER_MSVC64

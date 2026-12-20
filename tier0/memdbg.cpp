@@ -10,7 +10,7 @@
 
 #if !defined(STEAM) && !defined(NO_MALLOC_OVERRIDE)
 
-#ifdef OSX
+#if defined( OSX ) || defined( __APPLE__ )
 #include <malloc/malloc.h>
 #else
 #include <malloc.h>
@@ -22,7 +22,7 @@
 #ifdef _WIN32
 #include <crtdbg.h>
 #endif
-#ifdef OSX
+#if defined( OSX ) || defined( __APPLE__ )
 #include <malloc/malloc.h>
 #include <mach/mach.h>
 #include <stdlib.h>

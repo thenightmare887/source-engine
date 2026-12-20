@@ -32,7 +32,11 @@
 	#endif
 	#include <string.h>
 	#ifndef _PS3
+		#if defined( OSX ) || defined( __APPLE__ )
+		#include <malloc/malloc.h>
+		#else
 		#include <malloc.h>
+		#endif
 	#endif
 #include "tier0/valve_on.h"
 
