@@ -50,13 +50,15 @@ jobs:
         LC_ALL=C sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
         LC_ALL=C sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
 
-        LC_ALL=C find public/togl togl public/togles togles vgui2 -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) 2>/dev/null -exec env LC_ALL=C sed -i '' \
+        LC_ALL=C find public/togl togl public/togles togles vgui2 appframework -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) 2>/dev/null -exec env LC_ALL=C sed -i '' \
           -e 's|#include <OpenGL/CGLTypes.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\ntypedef void* CGLRendererInfoObj;\ntypedef void* CGLPBufferObj;\ntypedef int CGLError;|g' \
           -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/[^>]*>||g' \
+          -e 's|#include <EGL/egl.h>||g' \
+          -e 's|#include <EGL/eglext.h>||g' \
           -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
           -e 's|#include <Carbon/Carbon.h>||g' \
           {} +
@@ -81,8 +83,8 @@ jobs:
         EOF
 
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
-        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
+        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -DGL_HALF_FLOAT=0x140B -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
+        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -DGL_HALF_FLOAT=0x140B -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
         export LDFLAGS="-L$SDL2_DIR/lib -L$FT_DIR/lib -lz"
 
         python3 waf configure --skip-sdl2-sanity-check --togles -T release || (cat build/config.log && exit 1)
