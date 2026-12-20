@@ -50,43 +50,54 @@ jobs:
         LC_ALL=C sed -i '' 's/"ApplicationServices"/"Foundation"/g' wscript
         LC_ALL=C sed -i '' 's/"Carbon"/"CoreGraphics"/g' wscript
 
-        LC_ALL=C find public/togl togl public/togles togles vgui2 appframework -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) 2>/dev/null -exec env LC_ALL=C sed -i '' \
+        LC_ALL=C find public/togl togl public/togles togles vgui2 -type f \( -name "*.h" -o -name "*.cpp" -o -name "*.mm" \) 2>/dev/null -exec env LC_ALL=C sed -i '' \
           -e 's|#include <OpenGL/CGLTypes.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\ntypedef void* CGLRendererInfoObj;\ntypedef void* CGLPBufferObj;\ntypedef int CGLError;|g' \
           -e 's|#include <OpenGL/CGLCurrent.h>|typedef void* CGLContextObj;\ntypedef void* CGLPixelFormatObj;\n#include <OpenGLES/ES2/gl.h>\n#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/OpenGL.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES2/gl.h>|g' \
           -e 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES2/glext.h>|g' \
           -e 's|#include <OpenGL/[^>]*>||g' \
-          -e 's|#include <EGL/egl.h>||g' \
-          -e 's|#include <EGL/eglext.h>||g' \
           -e 's|#include <ApplicationServices/ApplicationServices.h>||g' \
           -e 's|#include <Carbon/Carbon.h>||g' \
           {} +
-        grep -rn "CGLTypes" public common togl togles 2>/dev/null || true
         LC_ALL=C sed -i '' 's|const GLchar\* \*string|const GLchar* const *string|g' common/GL/glext.h
 
         python3 - <<'EOF'
-        import os, re
-        pat = re.compile(r"(?<![A-Za-z0-9_>.])(?:::)?system\s*\((?=\s*[^)\s])")
-        for root, _, files in os.walk("."):
-            if any(p in root for p in ("/.git", "/build", "/SDL", "/freetype")):
-                continue
-            for name in files:
-                if name.endswith((".cpp", ".c", ".mm")):
-                    path = os.path.join(root, name)
-                    with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                        src = f.read()
-                    new = pat.sub("-1 + 0 * (int)sizeof(", src)
-                    if new != src:
-                        with open(path, "w", encoding="utf-8") as f:
-                            f.write(new)
+        path = "vgui2/vgui_controls/FileOpenDialog.cpp"
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            lines = f.readlines()
+        if len(lines) >= 868 and "system(" in lines[867]:
+            lines[867] = lines[867].replace("system(", "-1 + 0 * (int)sizeof(", 1)
+            with open(path, "w", encoding="utf-8") as f:
+                f.writelines(lines)
+
+        sdlmgr = "appframework/sdlmgr.cpp"
+        with open(sdlmgr, "r", encoding="utf-8", errors="ignore") as f:
+            src = f.read()
+        ios_egl_compat = (
+            "#include <dlfcn.h>\n"
+            "typedef unsigned int EGLBoolean;\n"
+            "typedef unsigned int EGLenum;\n"
+            "typedef int EGLint;\n"
+            "typedef void* EGLDisplay;\n"
+            "typedef void* NativeDisplayType;\n"
+            "#define EGL_DEFAULT_DISPLAY ((NativeDisplayType)0)\n"
+        )
+        src = src.replace("#include <EGL/egl.h>", ios_egl_compat)
+        src = src.replace("#include <EGL/eglext.h>", "")
+        with open(sdlmgr, "w", encoding="utf-8") as f:
+            f.write(src)
         EOF
 
         export IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-        export CC="$(xcrun --sdk iphoneos --find clang) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -DGL_HALF_FLOAT=0x140B -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
-        export CXX="$(xcrun --sdk iphoneos --find clang++) -arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -DGL_HALF_FLOAT=0x140B -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
-        export LDFLAGS="-L$SDL2_DIR/lib -L$FT_DIR/lib -lz"
+        export COMMON_FLAGS="-arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -DGL_HALF_FLOAT=0x140B -I$SDL2_DIR/include/SDL2 -I$FT_DIR/include/freetype2"
+        export CC="$(xcrun --sdk iphoneos --find clang)"
+        export CXX="$(xcrun --sdk iphoneos --find clang++)"
+        export CFLAGS="$COMMON_FLAGS"
+        export CXXFLAGS="$COMMON_FLAGS"
+        export LDFLAGS="-arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=14.0 -L$SDL2_DIR/lib -L$FT_DIR/lib -lz"
 
+        rm -rf build
         python3 waf configure --skip-sdl2-sanity-check --togles -T release || (cat build/config.log && exit 1)
         set -o pipefail
         python3 waf build 2>&1 | tee build.log || {
