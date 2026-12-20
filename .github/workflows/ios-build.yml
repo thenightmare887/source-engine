@@ -73,7 +73,7 @@ jobs:
                     path = os.path.join(root, name)
                     with open(path, "r", encoding="utf-8", errors="ignore") as f:
                         src = f.read()
-                    new = pat.sub("(-1 + 0 * (int)sizeof(", src)
+                    new = pat.sub("-1 + 0 * (int)sizeof(", src)
                     if new != src:
                         with open(path, "w", encoding="utf-8") as f:
                             f.write(new)
