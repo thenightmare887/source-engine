@@ -254,6 +254,7 @@ def define_platform(conf):
 			conf.env.IOS = 1
 			conf.env.append_unique('DEFINES', [
 				'IOS=1',
+				'__APPLE__=1',
 				'POSIX=1', '_POSIX=1', 'PLATFORM_POSIX=1',
 				'GNUC',
 				'NO_HOOK_MALLOC',

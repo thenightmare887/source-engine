@@ -78,7 +78,7 @@
 #include <time.h>
 #endif
 
-#ifdef OSX
+#ifdef __APPLE__
 #include <malloc/malloc.h>
 #else
 #include <malloc.h>
@@ -567,7 +567,7 @@ typedef void * HINSTANCE;
 	#define stackalloc( _size )		alloca( ALIGN_VALUE( _size, 16 ) )
 #if defined(_LINUX) || defined(PLATFORM_BSD)
 	#define mallocsize( _p )	( malloc_usable_size( _p ) )
-#elif defined(OSX)
+#elif defined(OSX) || defined(IOS)
 	#define mallocsize( _p )	( malloc_size( _p ) )
 #else
 #error
